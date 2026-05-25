@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "ATS Resume Matcher",
+  "version": "1.0",
+  "description": "Check ATS score according to job description",
+
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+
+  "host_permissions": [
+    "https://www.linkedin.com/*",
+    "https://internshala.com/*",
+    "https://www.indeed.com/*"
+  ],
+
+  "action": {
+    "default_popup": "popup.html"
+  },
+
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.linkedin.com/*",
+        "https://internshala.com/*",
+        "https://www.indeed.com/*"
+      ],
+      "js": ["content.js"]
+    }
+  ]
+}
