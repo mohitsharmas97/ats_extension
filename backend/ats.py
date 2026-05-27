@@ -1,100 +1,60 @@
-import re
-SKILLS = [
-    "python",
-    "java",
-    "c++",
-    "javascript",
-    "react",
-    "nodejs",
-    "flask",
-    "fastapi",
-    "machine learning",
-    "deep learning",
-    "tensorflow",
-    "pytorch",
-    "sql",
-    "mongodb",
-    "docker",
-    "aws",
-    "git",
-    "github",
-    "html",
-    "css",
-    "api",
-    "rest api"
-]
+import os
+import json
+from sentence_transformers import SentenceTransformer, util
+import google.generativeai as genai
 
+# Load the Semantic Matching Model (Downloads ~80MB on first run)
+semantic_model = SentenceTransformer('all-MiniLM-L6-v2')
 
-def clean_text(text):
+def advanced_ats_analysis(resume_text, jd_text):
+    # --- STEP 3: SEMANTIC MATCHING ---
+    # Convert texts to tensor embeddings and calculate Cosine Similarity
+    resume_embedding = semantic_model.encode(resume_text, convert_to_tensor=True)
+    jd_embedding = semantic_model.encode(jd_text, convert_to_tensor=True)
+    
+    cosine_scores = util.cos_sim(resume_embedding, jd_embedding)
+    semantic_score = round(cosine_scores.item() * 100, 2)
 
-    text = text.lower()
+    # --- STEPS 2 & 4: GEMINI SUGGESTIONS & OPTIMIZATION ---
+    # Make sure to set your API key in your terminal/environment
+    # export GEMINI_API_KEY="your_api_key_here"
+    genai.configure(api_key=os.environ.get("GEMINI_API_KEY", "YOUR_API_KEY_HERE"))
+    
+    model = genai.GenerativeModel('gemini-2.5-flash')
+    
+    prompt = f"""
+    You are an expert ATS system and technical recruiter. 
+    Analyze the following Job Description and Resume. 
+    
+    Job Description: {jd_text[:3000]}...
+    Resume Text: {resume_text[:3000]}...
 
-    text = re.sub(r'[^a-zA-Z0-9+ ]', ' ', text)
+    Provide a JSON response with exactly these keys:
+    "matched_skills": [list of top 5 keywords found in both]
+    "missing_skills": [list of top 5 important keywords in JD missing from resume]
+    "improvement_suggestions": [list of 2 actionable tips to improve the resume]
+    "optimized_bullets": [list of 2 rewritten resume bullets to better match the JD semantics]
+    """
 
-    return text
-
-
-
-def extract_skills(text):
-
-    text = clean_text(text)
-
-    found_skills = []
-
-    for skill in SKILLS:
-
-        if skill.lower() in text:
-            found_skills.append(skill)
-
-    return list(set(found_skills))
-
-
-def calculate_ats_score(resume_text, jd_text):
-
-    resume_skills = extract_skills(resume_text)
-
-    jd_skills = extract_skills(jd_text)
-
-    matched = list(
-        set(resume_skills).intersection(jd_skills)
-    )
-
-    missing = list(
-        set(jd_skills) - set(resume_skills)
-    )
-
-    # weights
-    skill_score = 0
-
-    if len(jd_skills) > 0:
-        skill_score = (
-            len(matched) / len(jd_skills)
-        ) * 70
-
-    # keyword similarity
-    resume_words = set(
-        clean_text(resume_text).split()
-    )
-
-    jd_words = set(
-        clean_text(jd_text).split()
-    )
-
-    keyword_match = len(
-        resume_words.intersection(jd_words)
-    )
-
-    keyword_score = min(
-        (keyword_match / len(jd_words)) * 30,
-        30
-    )
-
-    final_score = int(
-        skill_score + keyword_score
-    )
+    try:
+        # Force JSON output for robust parsing
+        response = model.generate_content(
+            prompt,
+            generation_config={"response_mime_type": "application/json"}
+        )
+        ai_insights = json.loads(response.text)
+    except Exception as e:
+        ai_insights = {
+            "matched_skills": ["Error fetching from AI"],
+            "missing_skills": ["Error fetching from AI"],
+            "improvement_suggestions": [f"Backend Error: {str(e)}"],
+            "optimized_bullets": []
+        }
 
     return {
-        "score": final_score,
-        "matched_skills": matched,
-        "missing_skills": missing
+        "score": int(semantic_score),
+        "matched_skills": ai_insights.get("matched_skills", []),
+        "missing_skills": ai_insights.get("missing_skills", []),
+        "improvement_suggestions": ai_insights.get("improvement_suggestions", []),
+        "optimized_bullets": ai_insights.get("optimized_bullets", [])
     }
