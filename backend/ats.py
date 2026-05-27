@@ -5,7 +5,28 @@ import google.generativeai as genai
 
 # Load the Semantic Matching Model (Downloads ~80MB on first run)
 semantic_model = SentenceTransformer('all-MiniLM-L6-v2')
+def generate_ai_cover_letter(resume_text, jd_text):
+    # Ensure API key is configured (it might already be in your advanced_ats_analysis function)
+    genai.configure(api_key=os.environ.get("GEMINI_API_KEY", "YOUR_API_KEY_HERE"))
+    model = genai.GenerativeModel('gemini-2.5-flash')
+    
+    prompt = f"""
+    You are an expert career coach and copywriter.
+    Write a highly persuasive, concise cover letter (max 3 paragraphs, under 300 words).
+    Use the provided Resume to highlight the candidate's strengths, and specifically tailor it to the Job Description.
+    Focus on bridging any skill gaps by emphasizing a strong ability to learn.
+    Do not include generic placeholders like [Your Name] or [Company Name] if you can extract them from the text, otherwise leave them blank.
+    
+    Job Description: {jd_text[:3000]}...
+    Resume Text: {resume_text[:3000]}...
+    """
 
+    try:
+        response = model.generate_content(prompt)
+        return response.text
+    except Exception as e:
+        return f"Error generating cover letter: {str(e)}"
+    
 def advanced_ats_analysis(resume_text, jd_text):
     # --- STEP 3: SEMANTIC MATCHING ---
     # Convert texts to tensor embeddings and calculate Cosine Similarity
