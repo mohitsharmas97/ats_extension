@@ -1,5 +1,9 @@
 from flask import Flask, request, jsonify
 from flask_cors import CORS
+from dotenv import load_dotenv
+
+load_dotenv()
+
 
 from parser import extract_resume_text
 # Make sure BOTH functions are imported here from ats

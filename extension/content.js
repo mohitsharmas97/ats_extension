@@ -1,3 +1,5 @@
+// content.js
+
 function extractJobDescription() {
     let jd = "";
     const linkedinJD = document.querySelector('.jobs-description-content__text');
@@ -65,6 +67,12 @@ function injectSidebar() {
                 <div id="ats-cl-loading" style="display: none; text-align: center; font-size: 12px; margin-top: 10px; color: #2e7d32;">Writing...</div>
                 <textarea id="ats-cover-letter-box" style="display:none; width: 100%; height: 200px; margin-top: 10px; padding: 10px; font-family: sans-serif; font-size: 12px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; resize: vertical;"></textarea>
             
+                <div style="margin-top: 15px;">
+                    <button id="ats-export-btn" style="width: 100%; padding: 10px; background: #1565c0; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; display: none;">
+                        ⬇️ Download Optimized Content (.txt)
+                    </button>
+                </div>
+                
             </div>
         </div>
     `;
@@ -76,6 +84,7 @@ function injectSidebar() {
         #ats-header { background: #0a66c2; color: white; padding: 15px; display: flex; justify-content: space-between; align-items: center; }
         #ats-analyze-btn:hover { background: #004182; }
         #ats-cover-letter-btn:hover { background: #1b5e20; }
+        #ats-export-btn:hover { background: #0d47a1; }
         .ats-spinner { border: 4px solid #f3f3f3; border-top: 4px solid #0a66c2; border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; margin: 0 auto; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
         .ats-progress-ring { width: 100px; height: 100px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: conic-gradient(#0a66c2 0%, #e0e0e0 0%); font-size: 22px; font-weight: bold; color: #0a66c2; transition: background 1s ease-out; }
@@ -91,14 +100,8 @@ function injectSidebar() {
     const fileNameDisplay = document.getElementById('ats-file-name');
 
     dropZone.addEventListener('click', () => fileInput.click());
-    
-    dropZone.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        dropZone.style.background = '#e3f2fd';
-    });
-    
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.style.background = '#e3f2fd'; });
     dropZone.addEventListener('dragleave', () => dropZone.style.background = '#f9f9f9');
-    
     dropZone.addEventListener('drop', (e) => {
         e.preventDefault();
         dropZone.style.background = '#f9f9f9';
@@ -130,7 +133,8 @@ function injectSidebar() {
         
         document.getElementById('ats-loading').style.display = 'block';
         document.getElementById('ats-results').style.display = 'none';
-        document.getElementById('ats-cover-letter-box').style.display = 'none'; // reset cover letter
+        document.getElementById('ats-cover-letter-box').style.display = 'none';
+        document.getElementById('ats-export-btn').style.display = 'none';
 
         const formData = new FormData();
         formData.append('resume', file);
@@ -159,6 +163,9 @@ function injectSidebar() {
 
             document.getElementById('ats-loading').style.display = 'none';
             document.getElementById('ats-results').style.display = 'block';
+            
+            // SHOW THE EXPORT BUTTON ONCE DATA IS LOADED
+            document.getElementById('ats-export-btn').style.display = 'block';
             
         } catch (error) {
             console.error(error);
@@ -195,6 +202,46 @@ function injectSidebar() {
             alert("Failed to generate cover letter.");
             document.getElementById('ats-cl-loading').style.display = 'none';
         }
+    });
+
+    // --- Instant Export Feature ---
+    document.getElementById('ats-export-btn').addEventListener('click', () => {
+        const score = document.getElementById('ats-score-text').innerText;
+        const missingSkills = document.getElementById('ats-missing').innerText;
+        
+        const bulletsNodes = document.querySelectorAll('#ats-optimized li');
+        let optimizedBullets = "";
+        bulletsNodes.forEach(node => optimizedBullets += `• ${node.innerText}\n`);
+        
+        const coverLetter = document.getElementById('ats-cover-letter-box').value || "No cover letter generated.";
+
+        const fileContent = `
+=============================================
+ATS MATCHER PRO - OPTIMIZATION ACTION PLAN
+=============================================
+Overall Match Score: ${score}
+
+MISSING CRITICAL SKILLS TO ADD:
+${missingSkills}
+
+OPTIMIZED RESUME BULLETS:
+${optimizedBullets}
+
+CUSTOM COVER LETTER:
+${coverLetter}
+=============================================
+Good luck with your application!
+`;
+
+        const blob = new Blob([fileContent], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'ATS_Optimized_Application.txt';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
     });
 }
 
